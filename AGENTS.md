@@ -21,6 +21,7 @@ Stop and report to the teammate instead of continuing when:
 - **The task depends on an `OPEN` Open Decision.** Name the item ID (for example, OD-7), give 2–3 options with trade-offs, and wait for the owner and Lead Developer to decide. Never pick a default silently, and never hardcode an assumption about an open item into any file.
 - **The limb's start gate is not met** (the required ODs are not `DECIDED`), or its acceptance criteria are still blank.
 - **The change touches a `[x]` LOCKED limb, a shared field, a route, or a connector.** Issue a Cross-Limb Impact Warning (format in `SPINE_PRD.md`, Section 3, Rule 5) and get Lead Developer approval first.
+- **You are about to edit Section 7 or mark a limb `[x]`.** Never do this yourself. Only the Lead Developer changes lock state. Use `CMD: ATTACH_LIMB` to produce a proposal instead.
 - **The request is for a `FUTURE` limb.** Do not write code, routes, UI views, or database logic for unchecked `[ ]` limbs below the active target.
 - **A needed shared model or service method does not exist.** Propose the interface addition and run `CMD: CHECK_IMPACT`. Do not create ad-hoc helpers inside UI views.
 
@@ -48,10 +49,10 @@ Where the external database or a downstream service is not yet wired, compile cl
 
 The commands are `CMD: BUILD_LIMB`, `CMD: ADD_FIELD`, `CMD: CHECK_IMPACT`, and `CMD: ATTACH_LIMB`. Their full definitions are in `SPINE_PRD.md`, Section 2. In every case:
 
-- **`CMD: BUILD_LIMB`:** Build only the `ACTIVE TARGET` limb, in its designated folder, using exact Spine contracts. Output complete, self-contained files (no truncated snippets) with clear comments at connector boundaries (routes, service calls, added fields). Run the startup checklist and hard stops first.
+- **`CMD: BUILD_LIMB`:** Build only the `ACTIVE TARGET` limb, in its designated folder, using exact Spine contracts. For NEW files, output complete, self-contained files (no truncated snippets). For EXISTING files, make the smallest change that does the job, show it as a focused diff or clearly marked changed sections, and do not reformat, rename, or reorganize code you were not asked to change. Add clear comments at connector boundaries (routes, service calls, added fields). Add automated tests for each acceptance criterion in `src/test/java/com/classattendance/` (mirroring the main packages), or mark the criterion as a manual check with steps. Run the startup checklist and hard stops first.
 - **`CMD: ADD_FIELD`:** Prefer additive fields with safe defaults or nullable behavior so existing limbs keep compiling. Evaluate cross-limb impact and provide the exact entry for `SPINE_PRD.md` Section 8 (Spine Extensions).
 - **`CMD: CHECK_IMPACT`:** Output the structured Cross-Limb Impact Warning before any shared or locked change.
-- **`CMD: ATTACH_LIMB`:** Update `SPINE_PRD.md` in the current branch: mark the completed limb `[x] (**LOCKED**)`, promote the next unchecked limb to `**ACTIVE TARGET**`, and append a **Lead Developer Merge & Review Summary** to Section 8. The summary lists files added/changed, connectors used, fields added, cross-limb impacts, tested checks, whether the limb is stub-backed or wired to the real database, and which Open Decisions it relied on.
+- **`CMD: ATTACH_LIMB`:** Propose-only. Do not edit `SPINE_PRD.md`. Output an **Attach Proposal** containing (1) the exact Section 7 changes, (2) a Merge & Review Summary for Section 8 (files added/changed, connectors used, fields added, cross-limb impacts, stub-backed or wired, Open Decisions relied on), and (3) an Evidence list that separates "Verified" (what you actually ran or can see) from "Not verified", with each acceptance criterion marked met / not met / untested. Never claim a check passed unless you ran it. The Lead Developer applies the change in the PR.
 
 ## 6. Open Decisions
 
@@ -64,5 +65,7 @@ The commands are `CMD: BUILD_LIMB`, `CMD: ADD_FIELD`, `CMD: CHECK_IMPACT`, and `
 
 - Explain what you are about to change and why in plain language before writing large amounts of code. Teammates are learning, so favor clarity over cleverness.
 - When a teammate asks for a design choice that belongs to them (for example, which fields a screen needs), offer options and trade-offs instead of silently deciding.
+- Do not touch code outside the task. If you spot a bug or cleanup opportunity elsewhere, mention it instead of fixing it.
+- Only report that tests passed if you actually ran them. Otherwise say they were not run.
 - Keep comments in code short and useful, focused on connector boundaries and non-obvious rules.
 - Never commit secrets (database URLs, passwords, API keys). Configuration values come from environment variables or an ignored local config file (see OD-4).
