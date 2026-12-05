@@ -16,34 +16,34 @@
 # in branch protection if you also want review on everything else.
 
 # --- The Spine: the contract every limb depends on ---
-/SPINE_PRD.md                                        @LEAD-DEV @PROGRAM-LEADER
-/AGENTS.md                                           @LEAD-DEV @PROGRAM-LEADER
-/.github/                                            @LEAD-DEV @PROGRAM-LEADER
+/SPINE_PRD.md                                        @INSENGOD
+/AGENTS.md                                           @INSENGOD
+/.github/                                            @INSENGOD
 
 # --- Build files (Step 0, Lead Developer). Only the one you use will exist. ---
-/pom.xml                                             @LEAD-DEV
-/build.gradle                                        @LEAD-DEV
+/pom.xml                                             @INSENGOD
+/build.gradle                                        @INSENGOD
 
 # --- Shared code owned by the Lead Developer ---
-/src/main/java/com/classattendance/config/           @LEAD-DEV
-/src/main/java/com/classattendance/model/            @LEAD-DEV
-/src/main/java/com/classattendance/service/          @LEAD-DEV
-/src/main/java/com/classattendance/repository/       @LEAD-DEV
-/src/test/java/com/classattendance/config/           @LEAD-DEV
-/src/test/java/com/classattendance/model/            @LEAD-DEV
-/src/test/java/com/classattendance/service/          @LEAD-DEV
-/src/test/java/com/classattendance/repository/       @LEAD-DEV
+/src/main/java/com/classattendance/config/           @INSENGOD
+/src/main/java/com/classattendance/model/            @INSENGOD
+/src/main/java/com/classattendance/service/          @INSENGOD
+/src/main/java/com/classattendance/repository/       @INSENGOD
+/src/test/java/com/classattendance/config/           @INSENGOD
+/src/test/java/com/classattendance/model/            @INSENGOD
+/src/test/java/com/classattendance/service/          @INSENGOD
+/src/test/java/com/classattendance/repository/       @INSENGOD
 
 # --- Locked limbs ---
 # When the Lead Developer approves an Attach Proposal and marks a limb [x] LOCKED,
 # uncomment that limb's lines in the SAME pull request. From then on, any change
 # to that folder needs Lead Developer review (matches Rule 2 in SPINE_PRD.md).
 #
-# /src/main/java/com/classattendance/ui/login/       @LEAD-DEV
-# /src/test/java/com/classattendance/ui/login/       @LEAD-DEV
-# /src/main/java/com/classattendance/ui/dashboard/   @LEAD-DEV
-# /src/test/java/com/classattendance/ui/dashboard/   @LEAD-DEV
-# /src/main/java/com/classattendance/ui/event/       @LEAD-DEV
-# /src/test/java/com/classattendance/ui/event/       @LEAD-DEV
-# /src/main/java/com/classattendance/ui/nfc/         @LEAD-DEV
-# /src/test/java/com/classattendance/ui/nfc/         @LEAD-DEV
+# /src/main/java/com/classattendance/ui/login/       @INSENGOD
+# /src/test/java/com/classattendance/ui/login/       @INSENGOD
+# /src/main/java/com/classattendance/ui/dashboard/   @INSENGOD 
+# /src/test/java/com/classattendance/ui/dashboard/   @INSENGOD
+# /src/main/java/com/classattendance/ui/event/       @INSENGOD
+# /src/test/java/com/classattendance/ui/event/       @INSENGOD
+# /src/main/java/com/classattendance/ui/nfc/         @INSENGOD
+# /src/test/java/com/classattendance/ui/nfc/         @INSENGOD
