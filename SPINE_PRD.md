@@ -199,8 +199,8 @@ The AI looks up the teammate's GitHub username here (Rule 11). **Fill in the pla
 
 | Role | Display name (optional) | GitHub username | Owns | May run |
 |------|-------------------------|-----------------|------|---------|
-| Program Leader | [NAME] | @PROGRAM-LEADER | Approves changes to this PRD together with the Lead Developer | `STATUS`, `CHECK_IMPACT` |
-| Lead Developer | [NAME] | @LEAD-DEV | Step 0 and all Spine code (`config/`, `model/`, `service/`, `repository/`); reviews PRs; applies locks; approves Open Decisions, new fields and acceptance criteria | All commands |
+| Program Leader | [NAME] | @INSENGOD | Approves changes to this PRD together with the Lead Developer | `STATUS`, `CHECK_IMPACT` |
+| Lead Developer | [NAME] | @INSENGOD | Step 0 and all Spine code (`config/`, `model/`, `service/`, `repository/`); reviews PRs; applies locks; approves Open Decisions, new fields and acceptance criteria | All commands |
 | PM 1 (Head) | [NAME] | @PM1-USERNAME | Limb 1 — `ui/login/` | `STATUS`, `CHECK_IMPACT`; `ADD_FIELD` (proposal only); `BUILD_LIMB` and `ATTACH_LIMB` for own limb only |
 | PM 2 (Arm) | [NAME] | @PM2-USERNAME | Limb 2 — `ui/dashboard/` | Same as PM 1, for Limb 2 |
 | PM 3 (Leg) | [NAME] | @PM3-USERNAME | Limb 3 — `ui/event/` | Same as PM 1, for Limb 3 |
