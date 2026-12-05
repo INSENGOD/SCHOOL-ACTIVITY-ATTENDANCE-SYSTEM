@@ -1,8 +1,8 @@
 # CODEOWNERS — this file lives at .github/CODEOWNERS
 #
 # Replace the placeholders before committing (same usernames as SPINE_PRD.md Section 10):
-#   @LEAD-DEV           -> the Lead Developer's GitHub username
-#   @PROGRAM-LEADER     -> the Program Leader's GitHub username
+#   @INSENGOD           -> the Lead Developer's GitHub username
+#   @INSENGOD     -> the Program Leader's GitHub username
 # Until they are replaced, GitHub reports these lines as errors and ignores them.
 #
 # This file only has an effect when the repo's branch protection for `main`
