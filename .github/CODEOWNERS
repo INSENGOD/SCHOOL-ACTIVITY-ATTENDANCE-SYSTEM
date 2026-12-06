@@ -18,7 +18,9 @@
 # --- The Spine: the contract every limb depends on ---
 /SPINE_PRD.md                                        @INSENGOD 
 /AGENTS.md                                           @INSENGOD 
-/.github/                                            @INSENGOD 
+/.github/                                            @INSENGOD
+/.gitignore                                          @INSENGOD
+/src/main/resources/                                 @INSENGOD 
 
 # --- Build files (Step 0, Lead Developer). Only the one you use will exist. ---
 /pom.xml                                             @INSENGOD 
