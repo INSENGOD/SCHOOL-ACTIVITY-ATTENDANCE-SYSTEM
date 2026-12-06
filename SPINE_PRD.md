@@ -1,5 +1,7 @@
-# SPINE PRD — School Activity Attendance System (v0.7)
+# SPINE PRD — School Activity Attendance System (v0.8)
 
+> **Changes from v0.7:** Open Decisions OD-1, OD-2, OD-3 and OD-4 are now `DECIDED` and recorded in the Decisions Log (Section 8), so the Step 0 start gate is met. The stack is fixed in Section 1. Section 4 notes now reflect the decisions (`role` = `PRESIDENT`; `status` = `UPCOMING` | `ONGOING` | `COMPLETED`; no class-ownership fields; `passwordHash` always a BCrypt hash). Step 0 scope and "done when" are extended (Section 7). Known Risks and Section 12 are updated. A PRD Changes Log is added to Section 8. Core contract field names are unchanged.
+>
 > **Changes from v0.6:** added two limbs, **Limb 5 (Student Roster & Tag Enrollment)** and **Limb 6 (Student Stats, History Sheet & Export)**; NFC stays Limb 4; added **Rule 13 (Pair Work: up to 2 students per limb)** with sub-tasks and a seat table in Section 10; after Step 0 the Lead Developer may mark **several limbs ACTIVE TARGET at once** so every pair can work in parallel (Rule 3, Section 7); every limb now has a minimum **Scope** and a suggested sub-task split; added routes `/students` and `/students/{studentId}` with an admin-only access rule; added a `StudentStatsView` contract (DRAFT); revised OD-5 and added OD-13 (past events and late roster changes), OD-14 (what is written on the NFC tag) and OD-15 (history sheet export); noted the stack leanings under OD-2 and OD-4; added the roster scale (about 30 students). Core data contracts are otherwise unchanged.
 
 ## How to Read This Document
@@ -19,10 +21,11 @@
 - **Purpose:** Class activity attendance web application where the Class President logs in, views a dashboard with attendance charts and an "Add Event" action, customizes event info, manages the student roster and NFC tags, and records student attendance via NFC tap or manual entry while updating student attendance stats and dashboard metrics in an external database.
 - **Scale:** about 30 students for now. No performance tuning is needed.
 - **Tech Stack:**
-  - **UI & Web Layer:** Java + Vaadin Flow (plus browser NFC scan bridge for Android/HTTPS where supported)
-  - **Backend & Data Layer:** Java service/repository layer + External SQL Database (PostgreSQL / Supabase)
+  - **UI & Web Layer:** Java 21 + Vaadin Flow 25 (plus browser NFC scan bridge for Android/HTTPS where supported)
+  - **Application framework:** Spring Boot, in the version that Vaadin 25 requires (currently 4.1 or newer). Exact versions are pinned in `pom.xml` during Step 0, because these versions change quickly. (OD-4, decided)
+  - **Build tool & tests:** Maven (`pom.xml`); JUnit 5 through the Spring Boot test starter. UI-level browser tests are deferred and are not part of Step 0. (OD-4, decided)
+  - **Backend & Data Layer:** Java service/repository layer inside the same Vaadin/Spring Boot application (no separate backend API) + External SQL Database (PostgreSQL / Supabase). How the real repository talks to the database (for example JPA or plain JDBC) is not yet decided; the real implementation follows Step 0 behind the same interfaces.
   - **Hardware (linked later):** NFC cards/stickers + NFC-capable Android phone
-  - **Version, build tool, test framework and framework details:** not yet fixed — see **OD-4**.
   - **Hosting:** not yet fixed — see **OD-12**.
 - **Repository Mode:** This `SPINE_PRD.md` lives inside the Git repository. AI MUST inspect the actual repository files and `SPINE_PRD.md` before proposing or writing code.
 
@@ -33,6 +36,7 @@
 - **Backend is the critical path:** Every limb depends on the Lead Developer's Step 0 work. The stub rule (Section 3, Rule 6) exists to keep UI limbs unblocked after Step 0.
 - **Personal data:** The system stores student names, student serials and attendance records. See Section 12 and **OD-11**.
 - **Past-event cases:** Students added or changed after events have already happened can make stats wrong. See **OD-13**.
+- **Placeholder president account:** For development, Step 0 seeds a fake president account (fake username and password, stored as a BCrypt hash) only in the in-memory stubs or a local profile. Its credentials must be treated as public. It must be removed or replaced before any real deployment, and it must never exist in a real database. (OD-4)
 
 ## 2. AI Commands
 
@@ -83,11 +87,11 @@ Teammates invoke these commands when working with AI in the repository. Every se
 Contracts marked **DRAFT** may change until the listed Open Decision is `DECIDED`. After that, changes follow Rules 2 and 5.
 
 - **AdminAccount:** `id`, `username`, `passwordHash`, `role`, `active`
-  *(DRAFT: allowed `role` values → OD-3; class ownership → OD-2; hashing → OD-4)*
+  *(Decided. OD-2: one row for the single president, no class-ownership field. OD-3: the allowed `role` value is `PRESIDENT`. OD-4: `passwordHash` always holds a BCrypt hash and never plain text. Further changes follow Rules 2, 4 and 5.)*
 - **StudentRecord:** `id`, `studentCode`, `fullName`, `nfcSerial`, `eventsAttended`, `eventsMissed`, `attendanceRatePct`
-  *(DRAFT: what is written on the NFC tag, and how it relates to `studentCode` and `nfcSerial` → OD-14; whether the three stats fields are stored or computed, and the formulas → OD-6; how students are entered and removed → OD-5; class membership → OD-2; data handling → OD-11; effect of past events → OD-13)*
+  *(DRAFT: what is written on the NFC tag, and how it relates to `studentCode` and `nfcSerial` → OD-14; whether the three stats fields are stored or computed, and the formulas → OD-6; how students are entered and removed → OD-5; data handling → OD-11; effect of past events → OD-13. No class-membership field: OD-2 is decided.)*
 - **EventInfo:** `id`, `name`, `eventDate`, `eventTime`, `description`, `status`
-  *(DRAFT: allowed `status` values → OD-3; lifecycle rules → OD-9; class ownership → OD-2)*
+  *(`status` allowed values: `UPCOMING` | `ONGOING` | `COMPLETED` (reference set, decided in OD-3). DRAFT: lifecycle rules, such as whether status is stored or derived and what each state allows → OD-9. No class-ownership field: OD-2 is decided.)*
 - **AttendanceEntry:** `id`, `eventId`, `studentId`, `recordedAt`, `method` (`NFC` | `MANUAL`)
   *(DRAFT: duplicate-entry rule → OD-8)*
 - **DashboardSummary:** `totalEventsCreated`, `totalStudents`, `overallAttendancePct`
@@ -148,11 +152,11 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
 
 **Parallel work:** after Step 0 is `[x]`, the Lead Developer may mark any limb whose start gate is met as `ACTIVE TARGET`, and several limbs can be active at once. Each limb works in its own folder and compiles against the Step 0 stubs. Until the Lead Developer promotes a limb, it stays `NEXT` and `CMD: BUILD_LIMB` is blocked for it. Each limb has up to two students (Rule 13).
 
-- [x] **SPINE v0.7 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
+- [x] **SPINE v0.8 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
 - [ ] **STEP 0 (Spine Scaffolding — Lead Developer): ACTIVE TARGET** (build with `CMD: BUILD_SPINE`; no limb may start until this is `[x]`).
-  - **Scope:** the build file and a runnable blank Vaadin app; `config/` (database settings with no secrets in the repo); `model/` (the contracts in Section 4); `service/` (the interfaces from OD-1 plus in-memory stubs with a few fake students and events); `repository/` (interface first; the real PostgreSQL/Supabase implementation can follow Step 0 behind the same interfaces).
-  - **Start gate:** OD-1, OD-2, OD-3, OD-4 `DECIDED`.
-  - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the service interfaces and stubs compile and pass basic tests; the Lead Developer has approved it.
+  - **Scope:** the build file and a runnable blank Vaadin app (Spring Boot, Maven); `config/` (database settings read from outside the repo, with no secrets in it); `model/` (the contracts in Section 4); `service/` (the core interfaces from OD-1 plus in-memory stubs with a few fake students and events, including a way for `AuthService` to create the president); `repository/` (interface first; the real PostgreSQL/Supabase implementation can follow Step 0 behind the same interfaces). Also: a root `.gitignore` created before any local config file exists, a committed config template with fake values only, the default profile running on the in-memory stubs, and the placeholder president seeded only in the stubs or a local profile (see Known Risks).
+  - **Start gate:** OD-1, OD-2, OD-3, OD-4 `DECIDED` (met on 2026-12-06).
+  - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the core service interfaces (approved by the Lead Developer before any stub is written) and the stubs compile and pass basic tests; no secrets are in the repository; the `.gitignore` and config template exist; the Lead Developer has approved it.
 - [ ] **LIMB 1 (Head — President Login & Route Guard): NEXT**
   - **Folder:** `ui/login/`
   - **Start gate:** Step 0 is `[x]`.
@@ -166,6 +170,7 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
     - Passwords are never stored or logged in plain text.
     - Logout ends the session and protected pages are not reachable via the browser Back button.
     - Compiles and runs against the `AuthService` interface (stub allowed).
+  - **Note (OD-4):** Step 0 seeds only a placeholder president for development. Limb 1 proposes how the real first president account is created before any real deployment. Any new route for it (for example a first-run setup screen) is not in Section 6 and needs Lead Developer approval and a route table update. How login uses `passwordHash` (checking, error messages, sessions) is Limb 1's to build; the rule that `passwordHash` is a BCrypt hash belongs to the Spine.
 - [ ] **LIMB 2 (Arm — Dashboard, Charts & Add Event): NEXT**
   - **Folder:** `ui/dashboard/`
   - **Start gate:** Step 0 is `[x]`; OD-6 `DECIDED`.
@@ -214,7 +219,29 @@ None yet.
 
 ### Decisions Log
 
-None yet. When an Open Decision is resolved, record: ID, date, the decision, who decided, and any contract it changed.
+When an Open Decision is resolved, record: ID, date, the decision, who decided, and any contract it changed.
+
+| ID | Date | Decision | Decided by | Contract changed |
+|----|------|----------|------------|------------------|
+| OD-1 | 2026-12-06 | Core scope only. The four services (`AuthService`, `EventService`, `AttendanceService`, `StudentService`) get the core signatures that all limbs need, plus in-memory stubs, including a way for `AuthService` to create the president. The exact signatures are proposed by the AI in `CMD: BUILD_SPINE` and approved by the Lead Developer before any stub is written. Later additions or changes: a limb may propose them; the Lead Developer approves through `CMD: ADD_FIELD` or `CMD: CHECK_IMPACT` (Rules 4 and 5), and they are logged under Spine Extensions. | @INSENGOD (Lead Developer) | None yet (signatures not written) |
+| OD-2 | 2026-12-06 | Single class, one president. One `AdminAccount` row. No `Class` entity and no class-ownership fields on `AdminAccount`, `StudentRecord` or `EventInfo`. Supporting multiple classes later means adding fields to all three contracts (additive, with a Cross-Limb Impact Warning once limbs are locked). | @INSENGOD (Lead Developer) | Pending class-ownership notes removed from the three contracts (no field changes) |
+| OD-3 | 2026-12-06 | Reference values: `AdminAccount.role` = `PRESIDENT` (only value); `EventInfo.status` = `UPCOMING`, `ONGOING`, `COMPLETED` (`CANCELLED` is not included). Limbs may propose changes through `CMD: CHECK_IMPACT`; the Lead Developer approves. Whether status is stored or derived, and what each state allows, stays with OD-9. | @INSENGOD (Lead Developer) | Allowed values added to `AdminAccount.role` and `EventInfo.status` |
+| OD-4 | 2026-12-06 | Java 21, Vaadin Flow 25 and Spring Boot (the version Vaadin 25 requires); Maven; JUnit 5; UI-level browser tests deferred. One Vaadin/Spring Boot application with only the database external (no separate backend API). Passwords stored as BCrypt hashes. First president: a placeholder (fake username and password, hashed) seeded only in stubs or a local profile; the real creation is proposed by Limb 1 before any real deployment. DB credentials: environment variables are the real source, plus a git-ignored local config file for development, with a committed template of fake values. The `.gitignore` is created in Step 0 before any local config file. The default profile uses the in-memory stubs. Real values are shared outside the repository and outside chats. | @INSENGOD (Lead Developer) | `AdminAccount.passwordHash` is always a BCrypt hash |
+
+### PRD Changes Log
+
+Changes from v0.8 onward are logged here. Earlier changes are described in the notes at the top of this document.
+
+| Version | Date | Section | Change | Approved by |
+|---------|------|---------|--------|-------------|
+| v0.8 | 2026-12-06 | Title, header note | Version raised to v0.8 and a "Changes from v0.7" note added. | @INSENGOD |
+| v0.8 | 2026-12-06 | Section 1 | Stack fixed: Java 21, Vaadin Flow 25, Spring Boot, Maven, JUnit 5; no separate backend API; database-access approach still open. | @INSENGOD |
+| v0.8 | 2026-12-06 | Known Risks | Added the placeholder president account risk. | @INSENGOD |
+| v0.8 | 2026-12-06 | Section 4 | Removed resolved OD-2, OD-3 and OD-4 notes; recorded `PRESIDENT`, the three `status` values and the BCrypt rule. No field names changed. | @INSENGOD |
+| v0.8 | 2026-12-06 | Section 7 | Spine label set to v0.8; Step 0 scope and "done when" extended; Limb 1 note added about the president account. | @INSENGOD |
+| v0.8 | 2026-12-06 | Section 8 | Decisions Log filled for OD-1 to OD-4; this changes log added. | @INSENGOD |
+| v0.8 | 2026-12-06 | Section 9 | OD-1 to OD-4 set to `DECIDED` with owner @INSENGOD; the leaning notes under OD-2 and OD-4 removed. | @INSENGOD |
+| v0.8 | 2026-12-06 | Section 12 | Secrets bullet expanded with the credentials convention. | @INSENGOD |
 
 ### Merge & Review Summaries (For Lead Developer)
 
@@ -226,10 +253,10 @@ These items are intentionally unresolved. Each must be decided by its owner and 
 
 | ID | Decision | Why it matters | Owner | Decide before | Status |
 |----|----------|----------------|-------|---------------|--------|
-| OD-1 | Service interfaces (`AuthService`, `EventService`, `AttendanceService`, `StudentService`): method signatures plus an in-memory stub implementation | Every limb calls these. Without them each limb invents its own. | ? | Step 0 | OPEN |
-| OD-2 | Scope: single class per president, or multiple classes (needs a `Class` entity)? Leaning: one president for now. | Changes `AdminAccount`, `StudentRecord` and `EventInfo` | ? | Step 0 | OPEN |
-| OD-3 | Allowed values for `EventInfo.status` and `AdminAccount.role` | Used by dashboard filters and the route guard | ? | Step 0 | OPEN |
-| OD-4 | Stack basics: Java/Vaadin versions, build tool, test framework, Spring Boot or not, password hashing, how the first president account is created, how DB credentials stay out of the repo. Leanings: Spring Boot with Vaadin Flow (latest Vaadin), Java 21, Maven, one Vaadin app that talks to the external database directly (no separate API). | Needed to build and run anything | ? | Step 0 | OPEN |
+| OD-1 | Service interfaces (`AuthService`, `EventService`, `AttendanceService`, `StudentService`): method signatures plus an in-memory stub implementation | Every limb calls these. Without them each limb invents its own. | @INSENGOD | Step 0 | DECIDED (see Section 8) |
+| OD-2 | Scope: single class per president, or multiple classes (needs a `Class` entity)? | Changes `AdminAccount`, `StudentRecord` and `EventInfo` | @INSENGOD | Step 0 | DECIDED (see Section 8) |
+| OD-3 | Allowed values for `EventInfo.status` and `AdminAccount.role` | Used by dashboard filters and the route guard | @INSENGOD | Step 0 | DECIDED (see Section 8) |
+| OD-4 | Stack basics: Java/Vaadin versions, build tool, test framework, Spring Boot or not, password hashing, how the first president account is created, how DB credentials stay out of the repo. | Needed to build and run anything | @INSENGOD | Step 0 | DECIDED (see Section 8) |
 | OD-5 | Roster entry (revised): student ownership now sits with Limb 5. Decide how the roster of about 30 is first loaded (manual entry only, or also a CSV import), and how a student is removed or deactivated | Limb 5 and Limb 3 both need students to exist | ? | Limb 5 | OPEN |
 | OD-6 | Stats: stored or computed? Formulas for `attendanceRatePct` and `overallAttendancePct`; definition of "missed" | Dashboard and student stats must agree | ? | Limb 2 and Limb 6 | OPEN |
 | OD-7 | Event screen socket: how Limb 4's NFC panel plugs into Limb 3's `EventDetailView` (e.g. `NfcScanPanel(eventId, callback)`), and how the Lead Developer integrates them | Prevents Limb 4 from editing Limb 3's files | ? | Limb 3 and Limb 4 | OPEN |
@@ -352,6 +379,7 @@ This system stores personal data about students (names, student serials, and att
 - **Keep the tag minimal:** write only the student's serial on an NFC tag — never a name or other personal details (OD-14).
 - **Exports are personal data:** a downloaded or printed history sheet leaves the app. Decide what it may contain (OD-15) and treat it with the same care.
 - **Keep it out of logs and chats:** do not print student names or student serials in application logs, and use fake data in tests and AI chats.
-- **Secrets stay out of the repository:** database credentials come from environment variables or an ignored local config file (OD-4).
+- **Secrets stay out of the repository:** database credentials come from environment variables, with a git-ignored local config file for development (OD-4). The repository holds only a template with fake values. Real values are shared outside the repository and outside chats. The default profile runs on the in-memory stubs, so credentials are only needed once the real repository exists. If a real secret is ever committed or pasted somewhere public, treat it as exposed and change it.
+- **No real placeholder accounts in production:** the fake president account used in development is removed or replaced before any real deployment (see Known Risks).
 - **To decide (OD-11):** who beyond the Class President may view the data, how long records are kept, and how students are informed and consent is handled with the school.
 - **Check the rules that apply to you:** confirm with your school and adviser which data privacy rules apply (for example, the Philippines' Data Privacy Act of 2012) before storing real student data.
