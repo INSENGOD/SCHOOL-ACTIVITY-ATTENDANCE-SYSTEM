@@ -1,5 +1,7 @@
-# SPINE PRD — School Activity Attendance System (v0.8)
+# SPINE PRD — School Activity Attendance System (v0.9)
 
+> **Changes from v0.8:** Java 25 replaces Java 21 (the starter project already uses it). Step 0 uses `vaadin-core` (free components only), and Vaadin Charts, a paid component, is not used for now, so Limb 2 shows summary figures instead of charts. New **OD-16** (decided): database access with Spring Data JPA, schema changes by Flyway migrations, H2 for automated tests only. Step 0 scope now includes moving the Vaadin starter project from `app/` to the repository root, renaming its package to `com.classattendance`, and cleaning it up. Section 5 shows `pom.xml` and `.gitignore` at the root. Core contract field names are unchanged. See the PRD Changes Log in Section 8.
+>
 > **Changes from v0.7:** Open Decisions OD-1, OD-2, OD-3 and OD-4 are now `DECIDED` and recorded in the Decisions Log (Section 8), so the Step 0 start gate is met. The stack is fixed in Section 1. Section 4 notes now reflect the decisions (`role` = `PRESIDENT`; `status` = `UPCOMING` | `ONGOING` | `COMPLETED`; no class-ownership fields; `passwordHash` always a BCrypt hash). Step 0 scope and "done when" are extended (Section 7). Known Risks and Section 12 are updated. A PRD Changes Log is added to Section 8. Core contract field names are unchanged.
 >
 > **Changes from v0.6:** added two limbs, **Limb 5 (Student Roster & Tag Enrollment)** and **Limb 6 (Student Stats, History Sheet & Export)**; NFC stays Limb 4; added **Rule 13 (Pair Work: up to 2 students per limb)** with sub-tasks and a seat table in Section 10; after Step 0 the Lead Developer may mark **several limbs ACTIVE TARGET at once** so every pair can work in parallel (Rule 3, Section 7); every limb now has a minimum **Scope** and a suggested sub-task split; added routes `/students` and `/students/{studentId}` with an admin-only access rule; added a `StudentStatsView` contract (DRAFT); revised OD-5 and added OD-13 (past events and late roster changes), OD-14 (what is written on the NFC tag) and OD-15 (history sheet export); noted the stack leanings under OD-2 and OD-4; added the roster scale (about 30 students). Core data contracts are otherwise unchanged.
@@ -18,13 +20,13 @@
 
 ## 1. System Overview & Stack
 
-- **Purpose:** Class activity attendance web application where the Class President logs in, views a dashboard with attendance charts and an "Add Event" action, customizes event info, manages the student roster and NFC tags, and records student attendance via NFC tap or manual entry while updating student attendance stats and dashboard metrics in an external database.
+- **Purpose:** Class activity attendance web application where the Class President logs in, views a dashboard with attendance figures and an "Add Event" action, customizes event info, manages the student roster and NFC tags, and records student attendance via NFC tap or manual entry while updating student attendance stats and dashboard metrics in an external database.
 - **Scale:** about 30 students for now. No performance tuning is needed.
 - **Tech Stack:**
-  - **UI & Web Layer:** Java 21 + Vaadin Flow 25 (plus browser NFC scan bridge for Android/HTTPS where supported)
+  - **UI & Web Layer:** Java 25 + Vaadin Flow 25, using `vaadin-core` (free components only; no commercial components such as Charts for now) (plus browser NFC scan bridge for Android/HTTPS where supported)
   - **Application framework:** Spring Boot, in the version that Vaadin 25 requires (currently 4.1 or newer). Exact versions are pinned in `pom.xml` during Step 0, because these versions change quickly. (OD-4, decided)
   - **Build tool & tests:** Maven (`pom.xml`); JUnit 5 through the Spring Boot test starter. UI-level browser tests are deferred and are not part of Step 0. (OD-4, decided)
-  - **Backend & Data Layer:** Java service/repository layer inside the same Vaadin/Spring Boot application (no separate backend API) + External SQL Database (PostgreSQL / Supabase). How the real repository talks to the database (for example JPA or plain JDBC) is not yet decided; the real implementation follows Step 0 behind the same interfaces.
+  - **Backend & Data Layer:** Java service/repository layer inside the same Vaadin/Spring Boot application (no separate backend API) + External SQL Database (PostgreSQL / Supabase). The real repository uses Spring Data JPA (OD-16, decided) and follows Step 0 behind the same interfaces. Schema changes are made with Flyway migrations, never by Hibernate automatically, and the in-memory H2 database is used only for automated tests.
   - **Hardware (linked later):** NFC cards/stickers + NFC-capable Android phone
   - **Hosting:** not yet fixed — see **OD-12**.
 - **Repository Mode:** This `SPINE_PRD.md` lives inside the Git repository. AI MUST inspect the actual repository files and `SPINE_PRD.md` before proposing or writing code.
@@ -36,6 +38,7 @@
 - **Backend is the critical path:** Every limb depends on the Lead Developer's Step 0 work. The stub rule (Section 3, Rule 6) exists to keep UI limbs unblocked after Step 0.
 - **Personal data:** The system stores student names, student serials and attendance records. See Section 12 and **OD-11**.
 - **Past-event cases:** Students added or changed after events have already happened can make stats wrong. See **OD-13**.
+- **Commercial Vaadin components:** Vaadin Charts and other commercial components need a paid license for every developer who uses them. Step 0 uses `vaadin-core` so they cannot be used by accident. Adding one later is a decision for the Lead Developer, not a limb.
 - **Placeholder president account:** For development, Step 0 seeds a fake president account (fake username and password, stored as a BCrypt hash) only in the in-memory stubs or a local profile. Its credentials must be treated as public. It must be removed or replaced before any real deployment, and it must never exist in a real database. (OD-4)
 
 ## 2. AI Commands
@@ -101,6 +104,8 @@ Contracts marked **DRAFT** may change until the listed Open Decision is `DECIDED
 
 *(Note: how a tag is linked to a student is decided in OD-14, without breaking existing core fields.)*
 
+*(Persistence: the contracts are stored with Spring Data JPA (OD-16). Storage annotations on `model/` classes do not change field names or types. Any change to them is a Spine change for the Lead Developer.)*
+
 ## 5. Repository File Structure & Ownership Map
 
 ```text
@@ -108,7 +113,8 @@ SCHOOL-ACTIVITY-ATTENDANCE-SYSTEM/
 ├── SPINE_PRD.md                              # Program Leader & Lead Dev (updated on every attach)
 ├── AGENTS.md                                 # Repo-wide AI operating guide
 ├── README.md                                 # Project summary and where to start
-├── (build file)                              # pom.xml or build.gradle — Lead Dev, Step 0 (see OD-4)
+├── pom.xml                                   # Maven build file (with mvnw and mvnw.cmd) — Lead Dev, Step 0 (see OD-4)
+├── .gitignore                                # Lead Dev, Step 0: keeps build output and local config out of Git
 ├── .github/
 │   ├── CODEOWNERS                            # Requires Lead Dev review for Spine and locked paths
 │   └── pull_request_template.md              # Standard PR checklist for Lead Dev review
@@ -119,7 +125,7 @@ SCHOOL-ACTIVITY-ATTENDANCE-SYSTEM/
     ├── repository/                           # SPINE / Lead Dev: External DB (Supabase/PostgreSQL) access
     └── ui/
         ├── login/                            # LIMB 1 (Head): LoginView.java & auth guard
-        ├── dashboard/                        # LIMB 2 (Arm): DashboardView.java, charts & Add Event
+        ├── dashboard/                        # LIMB 2 (Arm): DashboardView.java, summary figures & Add Event
         ├── event/                            # LIMB 3 (Leg): EventDetailView.java & manual attendance
         ├── nfc/                              # LIMB 4 (Organs): NFC scan check-in
         ├── roster/                           # LIMB 5 (Hands): student roster & tag enrollment
@@ -135,7 +141,7 @@ Do not create folders or files for a limb until that limb is an `ACTIVE TARGET`.
 | Route | Purpose | Limb |
 |-------|---------|------|
 | `/login` | President Login (username, password) | 1 |
-| `/dashboard` | Admin Dashboard (DashboardSummary, charts, Add Event, event list, links to the roster and student stats) | 2 |
+| `/dashboard` | Admin Dashboard (DashboardSummary figures, Add Event, event list, links to the roster and student stats) | 2 |
 | `/events/{eventId}` | Event Workspace (customize EventInfo, NFC scan check-in, MANUAL attendance add, event attendance list) | 3 (hosts a socket for 4) |
 | `/students` | Student roster: add, edit and remove students; tag enrollment | 5 |
 | `/students/{studentId}` | Student stats: total attended, total missed, and the history sheet, with export | 6 |
@@ -152,11 +158,11 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
 
 **Parallel work:** after Step 0 is `[x]`, the Lead Developer may mark any limb whose start gate is met as `ACTIVE TARGET`, and several limbs can be active at once. Each limb works in its own folder and compiles against the Step 0 stubs. Until the Lead Developer promotes a limb, it stays `NEXT` and `CMD: BUILD_LIMB` is blocked for it. Each limb has up to two students (Rule 13).
 
-- [x] **SPINE v0.8 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
+- [x] **SPINE v0.9 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
 - [ ] **STEP 0 (Spine Scaffolding — Lead Developer): ACTIVE TARGET** (build with `CMD: BUILD_SPINE`; no limb may start until this is `[x]`).
-  - **Scope:** the build file and a runnable blank Vaadin app (Spring Boot, Maven); `config/` (database settings read from outside the repo, with no secrets in it); `model/` (the contracts in Section 4); `service/` (the core interfaces from OD-1 plus in-memory stubs with a few fake students and events, including a way for `AuthService` to create the president); `repository/` (interface first; the real PostgreSQL/Supabase implementation can follow Step 0 behind the same interfaces). Also: a root `.gitignore` created before any local config file exists, a committed config template with fake values only, the default profile running on the in-memory stubs, and the placeholder president seeded only in the stubs or a local profile (see Known Risks).
+  - **Scope:** the build file and a runnable blank Vaadin app (Spring Boot, Maven); `config/` (database settings read from outside the repo, with no secrets in it); `model/` (the contracts in Section 4); `service/` (the core interfaces from OD-1 plus in-memory stubs with a few fake students and events, including a way for `AuthService` to create the president); `repository/` (interface first; the real PostgreSQL/Supabase implementation can follow Step 0 behind the same interfaces). Also: a root `.gitignore` and `.dockerignore` created before any local config file exists; a committed config template with fake values only; the default profile running on the in-memory stubs; and the placeholder president seeded only in the stubs or a local profile (see Known Risks). **Starting point:** the Vaadin starter project in `app/` is moved to the repository root and its package renamed from `com.example` to `com.classattendance`, then cleaned up: remove the Task List example; remove the Hilla dependency; use `vaadin-core` instead of the full `vaadin` bundle; point `vaadin.allowed-packages` at the new package; replace `spring.jpa.hibernate.ddl-auto=update` with Flyway migrations; keep H2 for tests only and add the PostgreSQL driver; review the Dockerfile (unpinned `jq:latest` image, `prod` profile). Java 25 is kept.
   - **Start gate:** OD-1, OD-2, OD-3, OD-4 `DECIDED` (met on 2026-12-06).
-  - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the core service interfaces (approved by the Lead Developer before any stub is written) and the stubs compile and pass basic tests; no secrets are in the repository; the `.gitignore` and config template exist; the Lead Developer has approved it.
+  - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the core service interfaces (approved by the Lead Developer before any stub is written) and the stubs compile and pass basic tests; no secrets are in the repository; the `.gitignore` and config template exist; the `app/` folder and the starter's example code are gone and the build file is at the repository root; the Lead Developer has approved it.
 - [ ] **LIMB 1 (Head — President Login & Route Guard): NEXT**
   - **Folder:** `ui/login/`
   - **Start gate:** Step 0 is `[x]`.
@@ -171,11 +177,11 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
     - Logout ends the session and protected pages are not reachable via the browser Back button.
     - Compiles and runs against the `AuthService` interface (stub allowed).
   - **Note (OD-4):** Step 0 seeds only a placeholder president for development. Limb 1 proposes how the real first president account is created before any real deployment. Any new route for it (for example a first-run setup screen) is not in Section 6 and needs Lead Developer approval and a route table update. How login uses `passwordHash` (checking, error messages, sessions) is Limb 1's to build; the rule that `passwordHash` is a BCrypt hash belongs to the Spine.
-- [ ] **LIMB 2 (Arm — Dashboard, Charts & Add Event): NEXT**
+- [ ] **LIMB 2 (Arm — Dashboard, Summary Figures & Add Event): NEXT**
   - **Folder:** `ui/dashboard/`
   - **Start gate:** Step 0 is `[x]`; OD-6 `DECIDED`.
-  - **Scope (minimum):** summary figures from `DashboardSummary`; attendance charts; the event list; an "Add Event" action; navigation to events, the roster and student stats.
-  - **Suggested split for two students:** S1 summary figures and charts; S2 event list and Add Event.
+  - **Scope (minimum):** summary figures from `DashboardSummary`, shown with free components (no charts for now; see Known Risks); the event list; an "Add Event" action; navigation to events, the roster and student stats.
+  - **Suggested split for two students:** S1 summary figures and their display; S2 event list and Add Event.
   - **Criteria approved by Lead Dev:** no
   - **Acceptance criteria:** *To be written by the limb owner and partner before `BUILD_LIMB`.*
 - [ ] **LIMB 3 (Leg — Event Workspace & Manual Attendance): NEXT**
@@ -227,6 +233,8 @@ When an Open Decision is resolved, record: ID, date, the decision, who decided, 
 | OD-2 | 2026-12-06 | Single class, one president. One `AdminAccount` row. No `Class` entity and no class-ownership fields on `AdminAccount`, `StudentRecord` or `EventInfo`. Supporting multiple classes later means adding fields to all three contracts (additive, with a Cross-Limb Impact Warning once limbs are locked). | @INSENGOD (Lead Developer) | Pending class-ownership notes removed from the three contracts (no field changes) |
 | OD-3 | 2026-12-06 | Reference values: `AdminAccount.role` = `PRESIDENT` (only value); `EventInfo.status` = `UPCOMING`, `ONGOING`, `COMPLETED` (`CANCELLED` is not included). Limbs may propose changes through `CMD: CHECK_IMPACT`; the Lead Developer approves. Whether status is stored or derived, and what each state allows, stays with OD-9. | @INSENGOD (Lead Developer) | Allowed values added to `AdminAccount.role` and `EventInfo.status` |
 | OD-4 | 2026-12-06 | Java 21, Vaadin Flow 25 and Spring Boot (the version Vaadin 25 requires); Maven; JUnit 5; UI-level browser tests deferred. One Vaadin/Spring Boot application with only the database external (no separate backend API). Passwords stored as BCrypt hashes. First president: a placeholder (fake username and password, hashed) seeded only in stubs or a local profile; the real creation is proposed by Limb 1 before any real deployment. DB credentials: environment variables are the real source, plus a git-ignored local config file for development, with a committed template of fake values. The `.gitignore` is created in Step 0 before any local config file. The default profile uses the in-memory stubs. Real values are shared outside the repository and outside chats. | @INSENGOD (Lead Developer) | `AdminAccount.passwordHash` is always a BCrypt hash |
+| OD-4 (amended) | 2026-12-06 | Java 25 instead of Java 21 (the starter project already uses it, and Vaadin 25 supports it). `vaadin-core` (free components only) is used instead of the full `vaadin` bundle, and Vaadin Charts (a paid component) is not used for now. | @INSENGOD (Lead Developer) | None |
+| OD-16 | 2026-12-06 | Database access: Spring Data JPA. Companion defaults: schema changes by Flyway migrations (no Hibernate automatic schema updates), H2 for automated tests only, PostgreSQL driver for the real database. The in-memory stubs stay the default profile. | @INSENGOD (Lead Developer) | Storage annotations on `model/` classes; no field names or types change |
 
 ### PRD Changes Log
 
@@ -242,6 +250,14 @@ Changes from v0.8 onward are logged here. Earlier changes are described in the n
 | v0.8 | 2026-12-06 | Section 8 | Decisions Log filled for OD-1 to OD-4; this changes log added. | @INSENGOD |
 | v0.8 | 2026-12-06 | Section 9 | OD-1 to OD-4 set to `DECIDED` with owner @INSENGOD; the leaning notes under OD-2 and OD-4 removed. | @INSENGOD |
 | v0.8 | 2026-12-06 | Section 12 | Secrets bullet expanded with the credentials convention. | @INSENGOD |
+| v0.9 | 2026-12-06 | Title, header note | Version raised to v0.9 and a "Changes from v0.8" note added. | @INSENGOD |
+| v0.9 | 2026-12-06 | Section 1, Known Risks | Java 25; `vaadin-core` and no commercial components; database access with Spring Data JPA, Flyway and H2 for tests only; commercial-components risk added. | @INSENGOD |
+| v0.9 | 2026-12-06 | Sections 1, 5, 6, 7 | Charts removed from Limb 2's scope for now; Limb 2 shows summary figures. | @INSENGOD |
+| v0.9 | 2026-12-06 | Section 4 | Persistence note added. No field names changed. | @INSENGOD |
+| v0.9 | 2026-12-06 | Section 5 | File tree shows `pom.xml` and `.gitignore` at the repository root. | @INSENGOD |
+| v0.9 | 2026-12-06 | Section 7 | Spine label set to v0.9; Step 0 scope and "done when" extended with the move and cleanup of the starter project. | @INSENGOD |
+| v0.9 | 2026-12-06 | Section 8 | Decisions Log: OD-4 amendment and OD-16 added. | @INSENGOD |
+| v0.9 | 2026-12-06 | Section 9 | OD-16 added as `DECIDED`. | @INSENGOD |
 
 ### Merge & Review Summaries (For Lead Developer)
 
@@ -268,6 +284,7 @@ These items are intentionally unresolved. Each must be decided by its owner and 
 | OD-13 | Past events and late roster changes: how do "attended", "missed" and the history sheet behave when a student is added to the roster after an event has already happened, is removed or deactivated, or gets a replacement tag? Write the answer, and cover it with tests. | Wrong stats make the proof unreliable | ? | Limb 6 | OPEN |
 | OD-14 | What is written on an NFC tag. Direction from the Program Leader: the student's serial is written onto the tag, and a tap looks the student up by it. Still to decide: a system-generated serial or an existing ID number; how it relates to `studentCode` and `nfcSerial`; whether tags are written in the app or with an outside writer app; replacing a lost tag; locking tags read-only; and, if written in the app, which limb owns the shared NFC browser code | Limbs 4 and 5 depend on it | ? | Limbs 4 and 5 | OPEN |
 | OD-15 | History sheet export: format (CSV, printable page, or both), which columns, and which personal data it may include | The sheet is the proof of attendance and contains personal data | ? | Limb 6 | OPEN |
+| OD-16 | Database access: how the real repository talks to PostgreSQL/Supabase (JPA, JDBC or another approach) | The starter project had quietly picked JPA and H2; every limb's data goes through the repository | @INSENGOD | Step 0 (real repository follows) | DECIDED (see Section 8) |
 
 ## 10. Team & Roles
 
