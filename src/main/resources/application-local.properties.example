@@ -1,0 +1,15 @@
+# application-local.properties.example  (committed template: FAKE values only)
+#
+# How to use it (OD-4):
+#   1. Copy this file to application-local.properties in the same folder.
+#      That real file is git-ignored. NEVER commit it, and never paste real values into chats.
+#   2. Fill in your own values, or set the matching environment variables instead.
+#   3. Start the app with the "local" profile (for example SPRING_PROFILES_ACTIVE=local).
+#
+# Step 0 runs on in-memory stubs and needs NO database settings, so everything below stays
+# commented out for now. These are the planned names for the real repository (OD-16), which
+# will also need the "db" profile. Real values live outside the repository.
+#
+# spring.datasource.url=jdbc:postgresql://HOST:5432/DATABASE_NAME
+# spring.datasource.username=FAKE_USER
+# spring.datasource.password=FAKE_PASSWORD

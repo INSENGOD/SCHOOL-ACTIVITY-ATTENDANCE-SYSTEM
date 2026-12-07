@@ -37,11 +37,11 @@ Stop and report to the teammate instead of continuing when:
 
 Place new files only in their designated package from `SPINE_PRD.md` Section 5:
 
-- Build file (`pom.xml` or `build.gradle`) — Lead Developer, Step 0
+- Build file (`pom.xml`, with the Maven wrapper `mvnw`, `mvnw.cmd` and `.mvn/`), `Dockerfile` and `.dockerignore` — Lead Developer, Step 0
 - `config/` — Spine / Lead Developer: App & database configuration
 - `model/` — Spine / Lead Developer: Core data contracts (`AdminAccount`, `StudentRecord`, `EventInfo`, `AttendanceEntry`, `DashboardSummary`, `StudentStatsView`)
-- `service/` — Spine / Lead Developer: Shared service interfaces, business rules & stubs
-- `repository/` — Spine / Lead Developer: External SQL database (PostgreSQL / Supabase) access
+- `service/` — Spine / Lead Developer: Shared service interfaces & business rules (in-memory stubs in `service/stub/`)
+- `repository/` — Spine / Lead Developer: External SQL database (PostgreSQL / Supabase) access via Spring Data JPA (OD-16); empty until the real implementation is added
 - `ui/login/` — LIMB 1 (Head): Login view & route/auth guard
 - `ui/dashboard/` — LIMB 2 (Arm): Dashboard view, summary figures & Add Event flow
 - `ui/event/` — LIMB 3 (Leg): Event workspace & manual attendance entry
@@ -54,6 +54,8 @@ Only change files inside the active item's package (and, on a shared limb, only 
 ## 4. Mock / Stub Support
 
 Limbs compile against the shared interfaces and in-memory stubs delivered by Step 0 (see OD-1) rather than hardcoding parallel schemas or inventing a second data layer. A limb that runs on a stub is annotated `(stub-backed)` when attached.
+
+The approved signatures, the placeholder behaviors and the rules for adding a method are in `SPINE_PRD.md`, Section 4 (Core Service Interfaces). Stubs are active unless the `db` profile is on. Code marked `PLACEHOLDER` depends on an open decision: never change a placeholder behavior or a service signature to make a limb work. Propose it (Rule 4) and run `CMD: CHECK_IMPACT`. The development login (`president` / `placeholder-password`) is fake and public; never treat it as a real credential and never copy it into any real deployment.
 
 ## 5. Commands & Required Outputs
 
