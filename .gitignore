@@ -1,1 +1,44 @@
 
+# .gitignore — School Activity Attendance System
+# Lead Developer, Step 0. After your FIRST build, run `git status` and add anything
+# generated that shows up here (Vaadin creates several build files).
+
+# --- Build output ---
+target/
+build/
+out/
+
+# --- Vaadin / frontend tooling (generated on build) ---
+node_modules/
+.vaadin/
+src/main/frontend/generated/
+src/main/bundles/
+frontend/generated/
+
+# --- Local config and secrets: NEVER commit real values ---
+# Each developer keeps their own real file. Only a template with fake values is committed
+# (for example application-local.properties.example, which is NOT matched below).
+application-local.properties
+application-local.yml
+application-local.yaml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Logs ---
+*.log
+logs/
+
+# --- IDE and OS files ---
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+*.swp
+.DS_Store
+Thumbs.db
+hs_err_pid*
