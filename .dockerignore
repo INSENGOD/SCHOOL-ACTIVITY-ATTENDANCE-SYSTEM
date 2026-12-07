@@ -1,1 +1,25 @@
 
+# .dockerignore — keeps secrets, Git history and build junk out of the Docker build context.
+# The Dockerfile uses `COPY . $HOME`, which would otherwise copy everything, including
+# a local config file with real passwords if someone builds the image on their own machine.
+
+.git
+.github
+.idea
+.vscode
+*.iml
+target
+build
+node_modules
+.vaadin
+src/main/frontend/generated
+src/main/bundles
+application-local.properties
+application-local.yml
+application-local.yaml
+.env
+.env.*
+*.pem
+*.key
+*.log
+logs
