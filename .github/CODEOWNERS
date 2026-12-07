@@ -25,7 +25,11 @@
 # --- Build files (Step 0, Lead Developer). Only the one you use will exist. ---
 /pom.xml                                             @INSENGOD 
 /build.gradle                                        @INSENGOD 
-
+/Dockerfile                                          @INSENGOD
+/.dockerignore                                       @INSENGOD 
+/mvnw                                                @INSENGOD
+/mvnw.cmd                                            @INSENGOD
+/.mvn/                                               @INSENGOD
 # --- Shared code owned by the Lead Developer ---
 /src/main/java/com/classattendance/config/           @INSENGOD 
 /src/main/java/com/classattendance/model/            @INSENGOD 
