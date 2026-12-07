@@ -1,5 +1,7 @@
-# SPINE PRD — School Activity Attendance System (v0.9)
+# SPINE PRD — School Activity Attendance System (v0.10)
 
+> **Changes from v0.9:** The OD-1 service signatures are approved and written into Section 4 (**Core Service Interfaces**), together with how the stubs work, what is deliberately left out, and how to add a method. The Step 0 files are written (root Maven project, `config/`, `model/`, `service/` with stubs, a placeholder start page, tests) but **not yet built or tested**: see the Step 0 build status in Section 7. Step 0 scope is corrected to match what was built (JPA, Flyway, H2 and the PostgreSQL driver are added with the real repository, not in Step 0). Section 5 shows the real file layout. Core contract field names are unchanged.
+>
 > **Changes from v0.8:** Java 25 replaces Java 21 (the starter project already uses it). Step 0 uses `vaadin-core` (free components only), and Vaadin Charts, a paid component, is not used for now, so Limb 2 shows summary figures instead of charts. New **OD-16** (decided): database access with Spring Data JPA, schema changes by Flyway migrations, H2 for automated tests only. Step 0 scope now includes moving the Vaadin starter project from `app/` to the repository root, renaming its package to `com.classattendance`, and cleaning it up. Section 5 shows `pom.xml` and `.gitignore` at the root. Core contract field names are unchanged. See the PRD Changes Log in Section 8.
 >
 > **Changes from v0.7:** Open Decisions OD-1, OD-2, OD-3 and OD-4 are now `DECIDED` and recorded in the Decisions Log (Section 8), so the Step 0 start gate is met. The stack is fixed in Section 1. Section 4 notes now reflect the decisions (`role` = `PRESIDENT`; `status` = `UPCOMING` | `ONGOING` | `COMPLETED`; no class-ownership fields; `passwordHash` always a BCrypt hash). Step 0 scope and "done when" are extended (Section 7). Known Risks and Section 12 are updated. A PRD Changes Log is added to Section 8. Core contract field names are unchanged.
@@ -26,7 +28,7 @@
   - **UI & Web Layer:** Java 25 + Vaadin Flow 25, using `vaadin-core` (free components only; no commercial components such as Charts for now) (plus browser NFC scan bridge for Android/HTTPS where supported)
   - **Application framework:** Spring Boot, in the version that Vaadin 25 requires (currently 4.1 or newer). Exact versions are pinned in `pom.xml` during Step 0, because these versions change quickly. (OD-4, decided)
   - **Build tool & tests:** Maven (`pom.xml`); JUnit 5 through the Spring Boot test starter. UI-level browser tests are deferred and are not part of Step 0. (OD-4, decided)
-  - **Backend & Data Layer:** Java service/repository layer inside the same Vaadin/Spring Boot application (no separate backend API) + External SQL Database (PostgreSQL / Supabase). The real repository uses Spring Data JPA (OD-16, decided) and follows Step 0 behind the same interfaces. Schema changes are made with Flyway migrations, never by Hibernate automatically, and the in-memory H2 database is used only for automated tests.
+  - **Backend & Data Layer:** Java service/repository layer inside the same Vaadin/Spring Boot application (no separate backend API) + External SQL Database (PostgreSQL / Supabase). The real repository uses Spring Data JPA (OD-16, decided) and follows Step 0 behind the same interfaces. Schema changes are made with Flyway migrations, never by Hibernate automatically, and the in-memory H2 database is used only for automated tests. These dependencies (JPA, Flyway, H2, PostgreSQL driver) are not part of the Step 0 build; they are added together with the real repository.
   - **Hardware (linked later):** NFC cards/stickers + NFC-capable Android phone
   - **Hosting:** not yet fixed — see **OD-12**.
 - **Repository Mode:** This `SPINE_PRD.md` lives inside the Git repository. AI MUST inspect the actual repository files and `SPINE_PRD.md` before proposing or writing code.
@@ -106,6 +108,49 @@ Contracts marked **DRAFT** may change until the listed Open Decision is `DECIDED
 
 *(Persistence: the contracts are stored with Spring Data JPA (OD-16). Storage annotations on `model/` classes do not change field names or types. Any change to them is a Spine change for the Lead Developer.)*
 
+### Core Service Interfaces (OD-1, approved 2026-12-08)
+
+These are the only shared service methods that exist after Step 0. They are the single source of truth for every limb and every AI session: read them here and in `service/` before writing code (Rule 1). Interfaces live in `service/`; the in-memory stubs live in `service/stub/`.
+
+**Types.** All `id` fields are `Long` (null means "not saved yet"). `eventDate` is `LocalDate`, `eventTime` is `LocalTime`, `recordedAt` is `Instant` (UTC, so a server in another time zone cannot shift times). The two percentage fields are `double`. Enums in `model/`: `AdminRole` (`PRESIDENT`), `EventStatus` (`UPCOMING`, `ONGOING`, `COMPLETED`), `AttendanceMethod` (`NFC`, `MANUAL`), `AttendanceStatus` (`PRESENT`, `MISSED`).
+
+```java
+interface AuthService {                                   // Limb 1
+    Optional<AdminAccount> authenticate(String username, String rawPassword); // empty if wrong password OR inactive: one generic failure
+    AdminAccount createPresident(String username, String rawPassword);        // BCrypt-hashes; IllegalStateException if one exists (OD-2)
+}
+interface EventService {                                  // Limbs 2, 3, 4
+    List<EventInfo> listEvents();                         // id order
+    Optional<EventInfo> findEvent(Long eventId);
+    EventInfo saveEvent(EventInfo event);                 // id == null creates, otherwise updates; unknown id -> IllegalArgumentException
+}
+interface StudentService {                                // read side only in Step 0
+    List<StudentRecord> listStudents();                   // id order
+    Optional<StudentRecord> findStudent(Long studentId);
+}
+interface AttendanceService {                             // Limbs 2, 3, 4, 6
+    List<AttendanceEntry> listForEvent(Long eventId);
+    AttendanceEntry record(Long eventId, Long studentId, AttendanceMethod method);  // PLACEHOLDER: OD-8, OD-9
+    DashboardSummary getDashboardSummary();                                         // PLACEHOLDER: OD-6
+    StudentStatsView getStudentStats(Long studentId);                               // PLACEHOLDER: OD-6, OD-13
+}
+```
+
+**How the stubs work (read this before building a limb).**
+- Each stub is a Spring bean that is active unless the `db` profile is on. The real implementations (Spring Data JPA, OD-16) come later under the `db` profile and must not change these interfaces (Rule 6).
+- Stubs hold fake data in memory: a few students and events with obviously fake names. Data is lost when the app stops.
+- **Placeholder president (development only):** username `president`, password `placeholder-password`. Both are FAKE and PUBLIC, stored only as a BCrypt hash in the stub. They must be removed or replaced before any real deployment (see Known Risks).
+- **Placeholder behaviors** are marked `PLACEHOLDER` in the stub code, because they depend on open decisions: `record` applies no duplicate or closed-event rule (OD-8, OD-9); `getDashboardSummary` returns real counts but a fixed `overallAttendancePct` of 0.0 (OD-6); `getStudentStats` returns zeros and an empty history (OD-6, OD-13); the three stats fields on `StudentRecord` are 0 (OD-6). Do not "fix" a placeholder to make a limb work. When its decision is made, the Lead Developer changes it and runs `CMD: CHECK_IMPACT`.
+- Passwords: the shared `PasswordEncoder` bean (`config/PasswordConfig`) is BCrypt. A limb injects it and never creates its own.
+
+**Left out on purpose** (each depends on an open decision; the limb that needs it proposes it after the decision): adding, editing and removing students (OD-5, OD-14); looking up a student from a tag (OD-14); deleting, closing or reopening events (OD-9); the NFC panel plug-in (OD-7); history export (OD-15).
+
+**Adding or changing a method.** A limb that needs a method that does not exist stops and proposes it (Rule 4), runs `CMD: CHECK_IMPACT`, and the Lead Developer approves it and records it under Spine Extensions (Section 8). Prefer additive methods. Never change or remove an existing signature without a Cross-Limb Impact Warning (Rule 5).
+
+**Tests.** Stub tests are plain JUnit 5 without Spring (`src/test/java/com/classattendance/service/stub/`). `ApplicationContextTest` is the smoke test that the app starts with the stubs wired. UI tests use the shared browserless context in `BrowserlessContextConfiguration` (test sources), which lets a limb test a view on the server without a browser.
+
+**Running it.** JDK 25. `./mvnw` (Windows: `mvnw.cmd`) starts the app at `http://localhost:8080`, which shows the placeholder start page. `./mvnw verify` runs the tests.
+
 ## 5. Repository File Structure & Ownership Map
 
 ```text
@@ -115,15 +160,19 @@ SCHOOL-ACTIVITY-ATTENDANCE-SYSTEM/
 ├── README.md                                 # Project summary and where to start
 ├── pom.xml                                   # Maven build file (with mvnw and mvnw.cmd) — Lead Dev, Step 0 (see OD-4)
 ├── .gitignore                                # Lead Dev, Step 0: keeps build output and local config out of Git
+├── Dockerfile                                # Lead Dev, Step 0: container build (to be reviewed with hosting, OD-12)
+├── .dockerignore                             # Lead Dev, Step 0: keeps secrets and build output out of the image
+├── .mvn/wrapper/                             # Lead Dev, Step 0: Maven wrapper settings (builds run with ./mvnw)
 ├── .github/
 │   ├── CODEOWNERS                            # Requires Lead Dev review for Spine and locked paths
 │   └── pull_request_template.md              # Standard PR checklist for Lead Dev review
 └── src/main/java/com/classattendance/
     ├── config/                               # SPINE / Lead Dev: App & database configuration (no secrets in the repo)
     ├── model/                                # SPINE / Lead Dev: Core data contracts
-    ├── service/                              # SPINE / Lead Dev: Shared service interfaces, rules & stubs (see OD-1)
-    ├── repository/                           # SPINE / Lead Dev: External DB (Supabase/PostgreSQL) access
+    ├── service/                              # SPINE / Lead Dev: Shared service interfaces & rules (see OD-1); in-memory stubs in service/stub/
+    ├── repository/                           # SPINE / Lead Dev: Spring Data JPA repositories (OD-16), added with the real implementation; empty in Step 0
     └── ui/
+        ├── StartView.java                    # SPINE placeholder page at "/" (not a limb view); the limbs decide when it is replaced
         ├── login/                            # LIMB 1 (Head): LoginView.java & auth guard
         ├── dashboard/                        # LIMB 2 (Arm): DashboardView.java, summary figures & Add Event
         ├── event/                            # LIMB 3 (Leg): EventDetailView.java & manual attendance
@@ -160,9 +209,10 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
 
 - [x] **SPINE v0.9 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
 - [ ] **STEP 0 (Spine Scaffolding — Lead Developer): ACTIVE TARGET** (build with `CMD: BUILD_SPINE`; no limb may start until this is `[x]`).
-  - **Scope:** the build file and a runnable blank Vaadin app (Spring Boot, Maven); `config/` (database settings read from outside the repo, with no secrets in it); `model/` (the contracts in Section 4); `service/` (the core interfaces from OD-1 plus in-memory stubs with a few fake students and events, including a way for `AuthService` to create the president); `repository/` (interface first; the real PostgreSQL/Supabase implementation can follow Step 0 behind the same interfaces). Also: a root `.gitignore` and `.dockerignore` created before any local config file exists; a committed config template with fake values only; the default profile running on the in-memory stubs; and the placeholder president seeded only in the stubs or a local profile (see Known Risks). **Starting point:** the Vaadin starter project in `app/` is moved to the repository root and its package renamed from `com.example` to `com.classattendance`, then cleaned up: remove the Task List example; remove the Hilla dependency; use `vaadin-core` instead of the full `vaadin` bundle; point `vaadin.allowed-packages` at the new package; replace `spring.jpa.hibernate.ddl-auto=update` with Flyway migrations; keep H2 for tests only and add the PostgreSQL driver; review the Dockerfile (unpinned `jq:latest` image, `prod` profile). Java 25 is kept.
+  - **Scope:** the build file and a runnable blank Vaadin app (Spring Boot, Maven); `config/` (database settings read from outside the repo, with no secrets in it); `model/` (the contracts in Section 4); `service/` (the core interfaces from OD-1 plus in-memory stubs with a few fake students and events, including a way for `AuthService` to create the president); `repository/` (only a `package-info.java` in Step 0: the real Spring Data JPA repositories, OD-16, are added with the real implementation behind the service interfaces). Also: a root `.gitignore` and `.dockerignore` created before any local config file exists; a committed config template with fake values only; the default profile running on the in-memory stubs; and the placeholder president seeded only in the stubs or a local profile (see Known Risks). **Starting point (done in the 2026-12-08 build):** the Vaadin starter project from `app/` was moved to the repository root and its package renamed from `com.example` to `com.classattendance`, then cleaned up: the Task List example and the Hilla dependency are removed; `vaadin-core` is used instead of the full `vaadin` bundle; `vaadin.allowed-packages` points at the new package; Spring Data JPA, Flyway, H2 and the PostgreSQL driver are NOT in the Step 0 build (they are added with the real repository, OD-16), so no `ddl-auto` setting exists; the Maven wrapper settings file `.mvn/wrapper/maven-wrapper.properties` was missing from the starter and was added; the Dockerfile is moved unchanged and still needs a review (unpinned `jq:latest` image, `prod` profile) when hosting is decided (OD-12); the starter's `LICENSE.md` was not carried over. Java 25 is kept.
   - **Start gate:** OD-1, OD-2, OD-3, OD-4 `DECIDED` (met on 2026-12-06).
   - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the core service interfaces (approved by the Lead Developer before any stub is written) and the stubs compile and pass basic tests; no secrets are in the repository; the `.gitignore` and config template exist; the `app/` folder and the starter's example code are gone and the build file is at the repository root; the Lead Developer has approved it.
+  - **Build status (2026-12-08):** all Step 0 files are written. A syntax and logic check of the main code with stand-in classes passed, but the real build is **NOT YET VERIFIED**: `./mvnw verify` on JDK 25 (all tests) and a manual start with `./mvnw` (open `http://localhost:8080`) have not been run. Mark Step 0 `[x]` only after both pass and the Lead Developer has reviewed it.
 - [ ] **LIMB 1 (Head — President Login & Route Guard): NEXT**
   - **Folder:** `ui/login/`
   - **Start gate:** Step 0 is `[x]`.
@@ -230,6 +280,7 @@ When an Open Decision is resolved, record: ID, date, the decision, who decided, 
 | ID | Date | Decision | Decided by | Contract changed |
 |----|------|----------|------------|------------------|
 | OD-1 | 2026-12-06 | Core scope only. The four services (`AuthService`, `EventService`, `AttendanceService`, `StudentService`) get the core signatures that all limbs need, plus in-memory stubs, including a way for `AuthService` to create the president. The exact signatures are proposed by the AI in `CMD: BUILD_SPINE` and approved by the Lead Developer before any stub is written. Later additions or changes: a limb may propose them; the Lead Developer approves through `CMD: ADD_FIELD` or `CMD: CHECK_IMPACT` (Rules 4 and 5), and they are logged under Spine Extensions. | @INSENGOD (Lead Developer) | None yet (signatures not written) |
+| OD-1 (signatures approved) | 2026-12-08 | The signatures in Section 4 (Core Service Interfaces) are approved, including `AttendanceService.record`, `getDashboardSummary` and `getStudentStats` with PLACEHOLDER stub behavior (OD-6, OD-8, OD-9, OD-13). Types: `Long` ids, `LocalDate`, `LocalTime`, `Instant`, `double` percentages. Stubs are the default and the real implementations will use a `db` profile. Held back until their decisions land: student add/edit/remove (OD-5, OD-14), lookup by tag (OD-14), delete/close/reopen events (OD-9), NFC panel (OD-7), export (OD-15). | @INSENGOD (Lead Developer) | Service interfaces defined (see Section 4) |
 | OD-2 | 2026-12-06 | Single class, one president. One `AdminAccount` row. No `Class` entity and no class-ownership fields on `AdminAccount`, `StudentRecord` or `EventInfo`. Supporting multiple classes later means adding fields to all three contracts (additive, with a Cross-Limb Impact Warning once limbs are locked). | @INSENGOD (Lead Developer) | Pending class-ownership notes removed from the three contracts (no field changes) |
 | OD-3 | 2026-12-06 | Reference values: `AdminAccount.role` = `PRESIDENT` (only value); `EventInfo.status` = `UPCOMING`, `ONGOING`, `COMPLETED` (`CANCELLED` is not included). Limbs may propose changes through `CMD: CHECK_IMPACT`; the Lead Developer approves. Whether status is stored or derived, and what each state allows, stays with OD-9. | @INSENGOD (Lead Developer) | Allowed values added to `AdminAccount.role` and `EventInfo.status` |
 | OD-4 | 2026-12-06 | Java 21, Vaadin Flow 25 and Spring Boot (the version Vaadin 25 requires); Maven; JUnit 5; UI-level browser tests deferred. One Vaadin/Spring Boot application with only the database external (no separate backend API). Passwords stored as BCrypt hashes. First president: a placeholder (fake username and password, hashed) seeded only in stubs or a local profile; the real creation is proposed by Limb 1 before any real deployment. DB credentials: environment variables are the real source, plus a git-ignored local config file for development, with a committed template of fake values. The `.gitignore` is created in Step 0 before any local config file. The default profile uses the in-memory stubs. Real values are shared outside the repository and outside chats. | @INSENGOD (Lead Developer) | `AdminAccount.passwordHash` is always a BCrypt hash |
@@ -258,6 +309,11 @@ Changes from v0.8 onward are logged here. Earlier changes are described in the n
 | v0.9 | 2026-12-06 | Section 7 | Spine label set to v0.9; Step 0 scope and "done when" extended with the move and cleanup of the starter project. | @INSENGOD |
 | v0.9 | 2026-12-06 | Section 8 | Decisions Log: OD-4 amendment and OD-16 added. | @INSENGOD |
 | v0.9 | 2026-12-06 | Section 9 | OD-16 added as `DECIDED`. | @INSENGOD |
+| v0.10 | 2026-12-08 | Title, header note | Version raised to v0.10 and a "Changes from v0.9" note added. | @INSENGOD |
+| v0.10 | 2026-12-08 | Section 4 | Added "Core Service Interfaces" (approved signatures, types, stub behavior, placeholder rules, what is left out, how to add a method, tests, how to run). | @INSENGOD |
+| v0.10 | 2026-12-08 | Section 5 | File tree updated: Dockerfile, `.dockerignore`, `.mvn/wrapper/`, `StartView.java`, `service/stub/`, repository note. | @INSENGOD |
+| v0.10 | 2026-12-08 | Section 1, Section 7 | Step 0 scope corrected to what was built (JPA, Flyway, H2, PostgreSQL driver deferred to the real repository); Step 0 build status added (not yet verified). | @INSENGOD |
+| v0.10 | 2026-12-08 | Section 8 | Decisions Log: OD-1 signatures approved. This changes log extended. | @INSENGOD |
 
 ### Merge & Review Summaries (For Lead Developer)
 
