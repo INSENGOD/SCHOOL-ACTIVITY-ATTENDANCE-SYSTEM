@@ -43,7 +43,7 @@ Place new files only in their designated package from `SPINE_PRD.md` Section 5:
 - `service/` — Spine / Lead Developer: Shared service interfaces, business rules & stubs
 - `repository/` — Spine / Lead Developer: External SQL database (PostgreSQL / Supabase) access
 - `ui/login/` — LIMB 1 (Head): Login view & route/auth guard
-- `ui/dashboard/` — LIMB 2 (Arm): Dashboard view, charts & Add Event flow
+- `ui/dashboard/` — LIMB 2 (Arm): Dashboard view, summary figures & Add Event flow
 - `ui/event/` — LIMB 3 (Leg): Event workspace & manual attendance entry
 - `ui/nfc/` — LIMB 4 (Organs): NFC scan check-in
 - `ui/roster/` — LIMB 5 (Hands): Student roster & tag enrollment
