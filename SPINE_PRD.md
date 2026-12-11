@@ -1,5 +1,7 @@
-# SPINE PRD — School Activity Attendance System (v0.10)
+# SPINE PRD — School Activity Attendance System (v0.11)
 
+> **Changes from v0.10:** Step 0 (the Spine) is attached and locked (`[x]`, stub-backed); its Merge & Review Summary is in Section 8. The Spine label in Section 7 is corrected (it had been left at v0.9), and the project phase in Section 1 now says the repository holds a runnable app. Section 5 lists `.gitattributes`. No contract or interface changed.
+>
 > **Changes from v0.9:** The OD-1 service signatures are approved and written into Section 4 (**Core Service Interfaces**), together with how the stubs work, what is deliberately left out, and how to add a method. The Step 0 files are written (root Maven project, `config/`, `model/`, `service/` with stubs, a placeholder start page, tests) but **not yet built or tested**: see the Step 0 build status in Section 7. Step 0 scope is corrected to match what was built (JPA, Flyway, H2 and the PostgreSQL driver are added with the real repository, not in Step 0). Section 5 shows the real file layout. Core contract field names are unchanged.
 >
 > **Changes from v0.8:** Java 25 replaces Java 21 (the starter project already uses it). Step 0 uses `vaadin-core` (free components only), and Vaadin Charts, a paid component, is not used for now, so Limb 2 shows summary figures instead of charts. New **OD-16** (decided): database access with Spring Data JPA, schema changes by Flyway migrations, H2 for automated tests only. Step 0 scope now includes moving the Vaadin starter project from `app/` to the repository root, renaming its package to `com.classattendance`, and cleaning it up. Section 5 shows `pom.xml` and `.gitignore` at the root. Core contract field names are unchanged. See the PRD Changes Log in Section 8.
@@ -17,7 +19,7 @@
 - **Step 0:** the Lead Developer builds the Spine code first (project skeleton, models, service interfaces, stubs). Limbs wait for it.
 - **Open Decision (OD):** something deliberately left undecided, with an owner and a "decide before" point (Section 9).
 - **Attach Proposal:** the AI's proposed lock and review summary for a finished item. The Lead Developer applies it.
-- **Project phase:** planning. The repository currently holds documents only; there is no source code yet. That is expected, not an error.
+- **Project phase:** building the limbs. Step 0 (the Spine) is done and locked: the repository holds a runnable app on in-memory stubs, with no database yet. The limbs are built next, as set out in Section 7.
 - **Starting a session:** every teammate begins a new AI chat with the prompts in Section 11, including their GitHub username and, on a shared limb, their sub-task (seats are registered in Section 10).
 
 ## 1. System Overview & Stack
@@ -162,6 +164,7 @@ SCHOOL-ACTIVITY-ATTENDANCE-SYSTEM/
 ├── .gitignore                                # Lead Dev, Step 0: keeps build output and local config out of Git
 ├── Dockerfile                                # Lead Dev, Step 0: container build (to be reviewed with hosting, OD-12)
 ├── .dockerignore                             # Lead Dev, Step 0: keeps secrets and build output out of the image
+├── .gitattributes                            # Lead Dev, Step 0: keeps line endings correct (mvnw = LF, *.cmd = CRLF)
 ├── .mvn/wrapper/                             # Lead Dev, Step 0: Maven wrapper settings (builds run with ./mvnw)
 ├── .github/
 │   ├── CODEOWNERS                            # Requires Lead Dev review for Spine and locked paths
@@ -207,12 +210,12 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
 
 **Parallel work:** after Step 0 is `[x]`, the Lead Developer may mark any limb whose start gate is met as `ACTIVE TARGET`, and several limbs can be active at once. Each limb works in its own folder and compiles against the Step 0 stubs. Until the Lead Developer promotes a limb, it stays `NEXT` and `CMD: BUILD_LIMB` is blocked for it. Each limb has up to two students (Rule 13).
 
-- [x] **SPINE v0.9 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
-- [ ] **STEP 0 (Spine Scaffolding — Lead Developer): ACTIVE TARGET** (build with `CMD: BUILD_SPINE`; no limb may start until this is `[x]`).
+- [x] **SPINE v0.11 (documents):** Core contracts, file map, commands, rules, Open Decisions register, roles, and start prompts (LOCKED — use `CMD: CHECK_IMPACT` before altering).
+- [x] **STEP 0 (Spine Scaffolding — Lead Developer):** (**LOCKED**, stub-backed) The shared Spine: Section 4 contracts, the core service interfaces with in-memory stubs, config, and a placeholder start page. Changing it needs `CMD: CHECK_IMPACT`.
   - **Scope:** the build file and a runnable blank Vaadin app (Spring Boot, Maven); `config/` (database settings read from outside the repo, with no secrets in it); `model/` (the contracts in Section 4); `service/` (the core interfaces from OD-1 plus in-memory stubs with a few fake students and events, including a way for `AuthService` to create the president); `repository/` (only a `package-info.java` in Step 0: the real Spring Data JPA repositories, OD-16, are added with the real implementation behind the service interfaces). Also: a root `.gitignore` and `.dockerignore` created before any local config file exists; a committed config template with fake values only; the default profile running on the in-memory stubs; and the placeholder president seeded only in the stubs or a local profile (see Known Risks). **Starting point (done in the 2026-12-08 build):** the Vaadin starter project from `app/` was moved to the repository root and its package renamed from `com.example` to `com.classattendance`, then cleaned up: the Task List example and the Hilla dependency are removed; `vaadin-core` is used instead of the full `vaadin` bundle; `vaadin.allowed-packages` points at the new package; Spring Data JPA, Flyway, H2 and the PostgreSQL driver are NOT in the Step 0 build (they are added with the real repository, OD-16), so no `ddl-auto` setting exists; the Maven wrapper settings file `.mvn/wrapper/maven-wrapper.properties` was missing from the starter and was added; the Dockerfile is moved unchanged and still needs a review (unpinned `jq:latest` image, `prod` profile) when hosting is decided (OD-12); the starter's `LICENSE.md` was not carried over. Java 25 is kept.
   - **Start gate:** OD-1, OD-2, OD-3, OD-4 `DECIDED` (met on 2026-12-06).
   - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the core service interfaces (approved by the Lead Developer before any stub is written) and the stubs compile and pass basic tests; no secrets are in the repository; the `.gitignore` and config template exist; the `app/` folder and the starter's example code are gone and the build file is at the repository root; the Lead Developer has approved it.
-  - **Build status (2026-12-08):** all Step 0 files are written. A syntax and logic check of the main code with stand-in classes passed, but the real build is **NOT YET VERIFIED**: `./mvnw verify` on JDK 25 (all tests) and a manual start with `./mvnw` (open `http://localhost:8080`) have not been run. Mark Step 0 `[x]` only after both pass and the Lead Developer has reviewed it.
+  - **Build status (2026-12-11):** `./mvnw clean verify` on JDK 26.0.1 compiling with `--release 25`: BUILD SUCCESS, 20 tests, 0 failures, 0 errors (2026-12-11). Manual start: `./mvnw` starts the app and the start page shows at `http://localhost:8080` (reported by the Lead Developer). Stub-backed: no database in the build. Not verified: the Docker build (skipped on purpose; see OD-12) and a run on JDK 25 itself.
 - [ ] **LIMB 1 (Head — President Login & Route Guard): NEXT**
   - **Folder:** `ui/login/`
   - **Start gate:** Step 0 is `[x]`.
@@ -314,10 +317,32 @@ Changes from v0.8 onward are logged here. Earlier changes are described in the n
 | v0.10 | 2026-12-08 | Section 5 | File tree updated: Dockerfile, `.dockerignore`, `.mvn/wrapper/`, `StartView.java`, `service/stub/`, repository note. | @INSENGOD |
 | v0.10 | 2026-12-08 | Section 1, Section 7 | Step 0 scope corrected to what was built (JPA, Flyway, H2, PostgreSQL driver deferred to the real repository); Step 0 build status added (not yet verified). | @INSENGOD |
 | v0.10 | 2026-12-08 | Section 8 | Decisions Log: OD-1 signatures approved. This changes log extended. | @INSENGOD |
+| v0.11 | 2026-12-11 | Title, header note | Version raised to v0.11 and a "Changes from v0.10" note added. | @INSENGOD |
+| v0.11 | 2026-12-11 | Section 7 | Step 0 set to `[x]` (LOCKED, stub-backed); Build status updated; Spine label corrected to v0.11. | @INSENGOD |
+| v0.11 | 2026-12-11 | Section 8 | Merge & Review Summary for Step 0 added. | @INSENGOD |
+| v0.11 | 2026-12-11 | Section 5 | `.gitattributes` added to the file tree. | @INSENGOD |
+| v0.11 | 2026-12-11 | Section 1 | Project phase updated: the repository now holds a runnable app on stubs. | @INSENGOD |
 
 ### Merge & Review Summaries (For Lead Developer)
 
-No items attached yet. After `CMD: ATTACH_LIMB` produces an Attach Proposal and the Lead Developer approves it, the Lead Developer pastes the Merge & Review Summary here and updates Section 7.
+After `CMD: ATTACH_LIMB` produces an Attach Proposal and the Lead Developer approves it, the Lead Developer pastes the Merge & Review Summary here and updates Section 7.
+
+**STEP 0 — Spine Scaffolding (Lead Developer) — attached 2026-12-11 — stub-backed**
+
+- **Files added:**
+  - Root: `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, `Dockerfile` (moved unchanged), `.gitignore`, `.dockerignore`, `.gitattributes`.
+  - `src/main/java/com/classattendance/`: `Application`; `config/PasswordConfig`; `model/` (`AdminAccount`, `StudentRecord`, `EventInfo`, `AttendanceEntry`, `DashboardSummary`, `StudentStatsView`, and enums `AdminRole`, `EventStatus`, `AttendanceMethod`, `AttendanceStatus`); `service/` (`AuthService`, `EventService`, `StudentService`, `AttendanceService`); `service/stub/` (one in-memory stub per service); `repository/package-info`; `ui/StartView`.
+  - `src/main/resources/`: `application.properties`, `application-local.properties.example`.
+  - `src/test/java/com/classattendance/`: `ApplicationContextTest`, `BrowserlessContextConfiguration`, and four stub tests.
+- **Files changed:** `SPINE_PRD.md`, `AGENTS.md`, `README.md`.
+- **Files removed:** the Vaadin starter folder `app/` (including its Task List example and Hilla dependency).
+- **Connectors used:** none. One placeholder route `/` (`StartView`); no sockets wired.
+- **Fields added:** none beyond Section 4. Enums and the nested record `StudentStatsView.HistoryRow` were added to express the existing contracts.
+- **Cross-limb impacts:** none (no limb is attached yet). Interfaces approved in OD-1 (Section 4, Core Service Interfaces).
+- **Stub-backed or real database:** stub-backed. The build has no database dependency; the real repository (Spring Data JPA, OD-16) is added later behind the same interfaces.
+- **Open Decisions relied on:** OD-1, OD-2, OD-3, OD-4, OD-16 (all `DECIDED`). Stub placeholders depend on OPEN items: OD-6, OD-8, OD-9, OD-13.
+- **Deviations from the plan:** JPA, Flyway, H2 and the PostgreSQL driver are not in the Step 0 build; `repository/` is empty; no theme stylesheet is applied; the Dockerfile is unchanged and not yet reviewed or built (OD-12).
+- **Follow-ups (not blocking):** review the Dockerfile and run a Docker build when hosting is decided (OD-12); remove or replace the placeholder president before any real deployment; choose a theme; confirm a build on JDK 25.
 
 ## 9. Open Decisions
 
