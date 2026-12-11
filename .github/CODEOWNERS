@@ -20,6 +20,7 @@
 /AGENTS.md                                           @INSENGOD 
 /.github/                                            @INSENGOD
 /.gitignore                                          @INSENGOD
+/.gitattributes                                      @INSENGOD
 /src/main/resources/                                 @INSENGOD 
 
 # --- Build files (Step 0, Lead Developer). Only the one you use will exist. ---
@@ -39,6 +40,10 @@
 /src/test/java/com/classattendance/model/           @INSENGOD 
 /src/test/java/com/classattendance/service/          @INSENGOD 
 /src/test/java/com/classattendance/repository/       @INSENGOD 
+/src/main/java/com/classattendance/Application.java  @INSENGOD
+/src/main/java/com/classattendance/ui/StartView.java @INSENGOD
+/src/test/java/com/classattendance/ApplicationContextTest.java            @INSENGOD
+/src/test/java/com/classattendance/BrowserlessContextConfiguration.java   @INSENGOD
 
 # --- Locked limbs (six limbs; see SPINE_PRD.md Section 5) ---
 # When the Lead Developer approves an Attach Proposal and marks a limb [x] LOCKED,
