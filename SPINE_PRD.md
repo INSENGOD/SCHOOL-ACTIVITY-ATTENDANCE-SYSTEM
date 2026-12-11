@@ -216,19 +216,19 @@ Only the Lead Developer edits the lock state below. The AI proposes changes thro
   - **Start gate:** OD-1, OD-2, OD-3, OD-4 `DECIDED` (met on 2026-12-06).
   - **Done when:** the project builds and starts; the contracts exist as in Section 4 (with the decisions applied); the core service interfaces (approved by the Lead Developer before any stub is written) and the stubs compile and pass basic tests; no secrets are in the repository; the `.gitignore` and config template exist; the `app/` folder and the starter's example code are gone and the build file is at the repository root; the Lead Developer has approved it.
   - **Build status (2026-12-11):** `./mvnw clean verify` on JDK 26.0.1 compiling with `--release 25`: BUILD SUCCESS, 20 tests, 0 failures, 0 errors (2026-12-11). Manual start: `./mvnw` starts the app and the start page shows at `http://localhost:8080` (reported by the Lead Developer). Stub-backed: no database in the build. Not verified: the Docker build (skipped on purpose; see OD-12) and a run on JDK 25 itself.
-- [ ] **LIMB 1 (Head — President Login & Route Guard): NEXT**
+- [ ] **LIMB 1 (Head — President Login & Route Guard): ACTIVE TARGET**
   - **Folder:** `ui/login/`
   - **Start gate:** Step 0 is `[x]`.
   - **Scope (minimum):** login screen; route guard for every other route; logout; inactive accounts rejected.
   - **Suggested split for two students:** S1 login screen and its service call; S2 route guard, session handling and logout.
-  - **Criteria approved by Lead Dev:** no
-  - **Acceptance criteria:** *Example — DRAFT. The owner and partner review and edit, and the Lead Dev approves before `BUILD_LIMB`.*
-    - Unauthenticated access to any route except `/login` redirects to `/login`.
-    - Valid credentials for an active account reach `/dashboard`.
-    - Wrong password or an inactive account shows one generic error message.
-    - Passwords are never stored or logged in plain text.
-    - Logout ends the session and protected pages are not reachable via the browser Back button.
-    - Compiles and runs against the `AuthService` interface (stub allowed).
+  - **Criteria approved by Lead Dev:** yes
+  - **Acceptance criteria:** *(Approved by Lead Dev @INSENGOD on 2026-12-11; solo owner `@jangiboysoromia-tech` takes all sub-tasks S1 & S2)*
+    - Given an unauthenticated user, when they navigate to any route except `/login` (such as `/`, `/dashboard`, `/events/1`, `/students`, or `/students/1`), then they are redirected to `/login`.
+    - Given valid credentials for an active president account (`AdminAccount.active == true`), when submitted on `/login`, then the user is authenticated and navigated to `/dashboard`.
+    - Given an unknown username, a wrong password, or an inactive account (`AdminAccount.active == false`), when submitted on `/login`, then login fails with one generic error message without revealing which field was wrong.
+    - Passwords are never stored in session state or written to logs in plain text.
+    - Given an authenticated session, when the user triggers logout, then the session is invalidated, the user is redirected to `/login`, and protected pages cannot be accessed via the browser Back button.
+    - Compiles and passes automated unit/browserless tests against `AuthService` (stub-backed) inside `src/test/java/com/classattendance/ui/login/`.
   - **Note (OD-4):** Step 0 seeds only a placeholder president for development. Limb 1 proposes how the real first president account is created before any real deployment. Any new route for it (for example a first-run setup screen) is not in Section 6 and needs Lead Developer approval and a route table update. How login uses `passwordHash` (checking, error messages, sessions) is Limb 1's to build; the rule that `passwordHash` is a BCrypt hash belongs to the Spine.
 - [ ] **LIMB 2 (Arm — Dashboard, Summary Figures & Add Event): NEXT**
   - **Folder:** `ui/dashboard/`
