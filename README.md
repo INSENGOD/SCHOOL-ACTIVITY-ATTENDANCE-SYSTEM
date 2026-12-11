@@ -4,7 +4,7 @@ A web app for recording class activity attendance. The Class President logs in, 
 
 **Stack:** Java 25, Vaadin Flow 25 and Spring Boot (Maven), with an external SQL database (PostgreSQL / Supabase) planned behind the service interfaces. NFC scanning uses an NFC-capable Android phone.
 
-**Status:** Step 0 (the Spine) is written but not yet verified. It runs on in-memory stubs with fake data; there is no database yet. See `SPINE_PRD.md`, Section 7.
+**Status:** Step 0 (the Spine) is done and locked. It runs on in-memory stubs with fake data; there is no database yet. The six limbs are built next, in the order and with the start gates in `SPINE_PRD.md`, Section 7.
 
 The project is built with a modular "Spine PRD" and a limb-by-limb AI collaboration workflow.
 
